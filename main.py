@@ -6,7 +6,6 @@ Each copy of this project targets a different Instagram account and uses
 a different Gemini prompt — everything is driven from the .env file.
 """
 
-import json
 import logging
 import os
 import random
@@ -14,7 +13,6 @@ import sys
 import time
 from pathlib import Path
 
-import google.generativeai as genai
 from dotenv import load_dotenv
 from instagrapi import Client
 from instagrapi.exceptions import LoginRequired, TwoFactorRequired
@@ -40,14 +38,16 @@ def _require(key: str) -> str:
 
 INSTAGRAM_USERNAME: str = _require("INSTAGRAM_USERNAME")
 INSTAGRAM_PASSWORD: str = _require("INSTAGRAM_PASSWORD")
-GEMINI_API_KEY: str      = _require("GEMINI_API_KEY")
-GEMINI_PROMPT: str       = _require("GEMINI_PROMPT")
+
+STATIC_CAPTION  = os.getenv("STATIC_CAPTION",  "")
+STATIC_HASHTAGS = os.getenv("STATIC_HASHTAGS", "")
 
 REELS_FOLDER   = Path(os.getenv("REELS_FOLDER",   "./reels"))
 UPLOADED_LOG   = Path(os.getenv("UPLOADED_LOG",   "./uploaded_files.txt"))
 SESSION_FILE   = Path(os.getenv("SESSION_FILE",   "./instagram_session.json"))
-POST_DELAY     = int(os.getenv("POST_DELAY",      "120"))   # seconds between posts
-MAX_HASHTAGS   = int(os.getenv("MAX_HASHTAGS",    "30"))    # Instagram allows max 30
+POST_DELAY          = int(os.getenv("POST_DELAY",          "120"))  # seconds between posts
+MAX_HASHTAGS        = int(os.getenv("MAX_HASHTAGS",        "30"))   # Instagram allows max 30
+MAX_UPLOADS_PER_RUN = int(os.getenv("MAX_UPLOADS_PER_RUN", "3"))   # videos to post per run
 DRY_RUN        = os.getenv("DRY_RUN", "false").lower() == "true"
 
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".avi", ".mkv", ".webm"}
@@ -91,34 +91,10 @@ def get_instagram_client() -> Client:
     return cl
 
 
-# ── Gemini caption & hashtag generation (text-only query) ────────────────────
-def generate_caption_and_tags() -> tuple[str, list[str]]:
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel("gemini-1.5-flash")
-
-    full_prompt = (
-        f"{GEMINI_PROMPT}\n\n"
-        "Respond ONLY with valid JSON — no markdown, no extra text — in this exact format:\n"
-        '{"description": "...", "hashtags": ["#tag1", "#tag2", ...]}'
-    )
-
-    logger.info("Gemini: generating caption and hashtags…")
-    response = model.generate_content(full_prompt)
-
-    # Strip possible markdown code fences
-    raw = response.text.strip()
-    if raw.startswith("```"):
-        parts = raw.split("```")
-        raw = parts[1] if len(parts) > 1 else parts[0]
-        if raw.startswith("json"):
-            raw = raw[4:]
-    raw = raw.strip()
-
-    data: dict = json.loads(raw)
-    description: str    = data.get("description", "").strip()
-    hashtags: list[str] = data.get("hashtags", [])[:MAX_HASHTAGS]
-
-    return description, hashtags
+# ── Caption & hashtag (static from .env) ───────────────────────────────────
+def build_caption() -> str:
+    parts = [STATIC_CAPTION.strip(), STATIC_HASHTAGS.strip()]
+    return "\n\n".join(p for p in parts if p)
 
 
 # ── Instagram reel upload ─────────────────────────────────────────────────────
@@ -153,6 +129,7 @@ def main() -> None:
         and f.name not in uploaded
     ]
     random.shuffle(pending)
+    pending = pending[:MAX_UPLOADS_PER_RUN]
 
     if not pending:
         logger.info("No new videos found in '%s'. Exiting.", REELS_FOLDER)
@@ -165,11 +142,7 @@ def main() -> None:
     for idx, video in enumerate(pending):
         logger.info("── Processing %s (%d/%d) ──", video.name, idx + 1, len(pending))
         try:
-            description, hashtags = generate_caption_and_tags()
-
-            tag_block = " ".join(hashtags)
-            caption   = f"{description}\n\n{tag_block}".strip()
-
+            caption = build_caption()
             logger.info("Caption preview:\n%s\n", caption)
 
             upload_reel(cl, video, caption)
