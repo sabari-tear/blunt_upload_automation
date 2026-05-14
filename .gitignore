@@ -1,0 +1,24 @@
+# Credentials — never commit these
+.env
+instagram_session.json
+
+# Upload tracking (optional: keep if you want to share progress)
+uploaded_files.txt
+
+# Video files
+reels/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
