@@ -1,0 +1,8 @@
+2026-05-19 16:10:50  INFO      Scheduler started — daily upload at 10:00.
+2026-05-19 16:10:50  INFO      System tray running. Daily upload scheduled at 10:00.
+2026-05-19 16:10:50  INFO      Missed today's scheduled run — starting catch-up run now.
+2026-05-19 16:10:50  INFO      No internet — upload queued until connection is restored.
+2026-05-19 16:10:54  WARNING   Started offline — waiting for internet before uploading.
+2026-05-19 16:11:51  INFO      Upload already in progress — skipping.
+2026-05-19 16:25:39  INFO      Exit requested — waiting for upload to finish…
+2026-05-19 16:25:42  INFO      Tray exited.

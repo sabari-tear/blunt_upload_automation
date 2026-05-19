@@ -1,0 +1,23 @@
+[
+  {
+    "username": "your_first_account",
+    "password": "password_one",
+    "folder": "reels/luxury",
+    "prompt": "luxury lifestyle",
+    "uploads_per_run": 2
+  },
+  {
+    "username": "your_second_account",
+    "password": "password_two",
+    "folder": "reels/fitness",
+    "prompt": "fitness and gym motivation",
+    "uploads_per_run": 2
+  },
+  {
+    "username": "your_third_account",
+    "password": "password_three",
+    "folder": "reels/travel",
+    "prompt": "travel and adventure",
+    "uploads_per_run": 2
+  }
+]
